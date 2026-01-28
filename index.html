@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>情緒舒緩小空間</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background-color: #f0f9ff;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .video-card {
+            transition: transform 0.2s ease;
+            cursor: pointer;
+        }
+        .video-card:active {
+            transform: scale(0.92);
+        }
+        .pulse {
+            animation: pulse-animation 2s infinite;
+        }
+        @keyframes pulse-animation {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+    <!-- 主選單 -->
+    <div id="home-screen" class="p-6 md:p-10 flex-grow">
+        <header class="text-center mb-10">
+            <h1 class="text-4xl font-bold text-blue-600 mb-4">選一個喜歡的圖片</h1>
+            <div class="h-1 w-24 bg-blue-300 mx-auto rounded-full"></div>
+        </header>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-8 max-w-4xl mx-auto">
+            <!-- 影片按鈕組 -->
+            <button onclick="playVideo('bhS0D7Gd-Ek', '看雲朵', 'sky')" class="video-card bg-sky-100 border-8 border-sky-400 rounded-[3rem] p-8 shadow-xl flex flex-col items-center">
+                <span class="text-8xl mb-4">☁️</span>
+                <span class="text-3xl font-black text-sky-800">看雲朵</span>
+            </button>
+
+            <button onclick="playVideo('-99lY3gXtcY', '開心跳舞', 'yellow')" class="video-card bg-yellow-100 border-8 border-yellow-400 rounded-[3rem] p-8 shadow-xl flex flex-col items-center">
+                <span class="text-8xl mb-4">☀️</span>
+                <span class="text-3xl font-black text-yellow-800">開心跳舞</span>
+            </button>
+
+            <button onclick="playVideo('8jAVPD9axVE', '看森林', 'green')" class="video-card bg-green-100 border-8 border-green-400 rounded-[3rem] p-8 shadow-xl flex flex-col items-center">
+                <span class="text-8xl mb-4">🌳</span>
+                <span class="text-3xl font-black text-green-800">看森林</span>
+            </button>
+
+            <button onclick="playVideo('qaOxi1jTYLQ', '看星星', 'indigo')" class="video-card bg-indigo-100 border-8 border-indigo-400 rounded-[3rem] p-8 shadow-xl flex flex-col items-center">
+                <span class="text-8xl mb-4">⭐</span>
+                <span class="text-3xl font-black text-indigo-800">小星星</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 播放器畫面 -->
+    <div id="player-screen" class="fixed inset-0 bg-black z-50 hidden flex flex-col">
+        <!-- 頂部控制列 -->
+        <div class="bg-white p-4 flex items-center border-b-4 border-gray-200">
+            <button onclick="closePlayer()" class="bg-red-500 text-white px-10 py-4 rounded-2xl text-2xl font-black shadow-lg active:bg-red-700">
+                ⬅️ 返回
+            </button>
+            <h2 id="display-title" class="ml-6 text-2xl font-bold text-gray-800 truncate">播放中</h2>
+        </div>
+        
+        <!-- 影片容器 -->
+        <div class="flex-grow flex flex-col items-center justify-center relative bg-black">
+            <div id="loading-hint" class="text-white text-xl mb-4">正在載入影片...</div>
+            
+            <div id="video-wrapper" class="w-full h-full max-h-[75vh]">
+                <!-- Iframe 會插入這裡 -->
+            </div>
+
+            <!-- 錯誤備案：若無法播放，顯示大按鈕導向 YouTube App -->
+            <div id="fallback-ui" class="hidden flex flex-col items-center p-6 text-center">
+                <p class="text-white text-2xl mb-6">如果影片沒出來，請點下面藍色按鈕：</p>
+                <a id="direct-link" href="#" target="_blank" class="pulse bg-blue-500 text-white px-12 py-6 rounded-full text-3xl font-bold shadow-2xl">
+                    ▶️ 開啟影片
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function playVideo(id, title, theme) {
+            const playerScreen = document.getElementById('player-screen');
+            const videoWrapper = document.getElementById('video-wrapper');
+            const displayTitle = document.getElementById('display-title');
+            const fallbackUi = document.getElementById('fallback-ui');
+            const directLink = document.getElementById('direct-link');
+            const loadingHint = document.getElementById('loading-hint');
+
+            displayTitle.innerText = title;
+            playerScreen.classList.remove('hidden');
+            loadingHint.classList.remove('hidden');
+            fallbackUi.classList.add('hidden');
+            videoWrapper.classList.remove('hidden');
+
+            // 設置備用連結（萬一嵌入失效）
+            directLink.href = `https://www.youtube.com/watch?v=${id}`;
+
+            // 插入 Iframe
+            // 使用最簡化的嵌入代碼，減少報錯機率
+            videoWrapper.innerHTML = `
+                <iframe 
+                    id="yt-player"
+                    width="100%" 
+                    height="100%" 
+                    src="https://www.youtube.com/embed/${id}?autoplay=1&modestbranding=1&rel=0" 
+                    frameborder="0" 
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                    allowfullscreen>
+                </iframe>
+            `;
+
+            // 5秒後如果學生還在看加載畫面，顯示備用按鈕
+            setTimeout(() => {
+                loadingHint.classList.add('hidden');
+                fallbackUi.classList.remove('hidden');
+            }, 5000);
+        }
+
+        function closePlayer() {
+            const playerScreen = document.getElementById('player-screen');
+            const videoWrapper = document.getElementById('video-wrapper');
+            playerScreen.classList.add('hidden');
+            videoWrapper.innerHTML = ''; // 停止播放
+        }
+    </script>
+</body>
+</html>
